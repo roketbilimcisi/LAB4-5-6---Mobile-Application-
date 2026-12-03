@@ -2,6 +2,7 @@ package ba.untz.attendance1
 
 import android.content.res.Configuration
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -34,6 +35,7 @@ import androidx.compose.foundation.rememberScrollState
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Log.d("Lab6", "Activity onCreate")
         enableEdgeToEdge()
         setContent {
             Attendance1Theme {
@@ -43,7 +45,46 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onStart() {
+        super.onStart()
+        Log.d("Lab6", "Activity onStart")
+    }
+
+    override fun onResume() {
+        super.onResume()
+        Log.d("Lab6", "Activity onResume")
+    }
+
+    override fun onPause() {
+        super.onPause()
+        Log.d("Lab6", "Activity onPause")
+    }
+
+    override fun onStop() {
+        super.onStop()
+        Log.d("Lab6", "Activity onStop")
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        Log.d("Lab6", "Activity onDestroy")
+    }
 }
+
+/*
+ * Task 8 lifecycle predictions and observed order:
+ * 1. Home and return: Activity onPause -> Activity onStop, then Activity onStart -> Activity onResume.
+ * 2. Rotation: Activity onPause -> Activity onStop -> Activity onDestroy -> Activity onCreate -> Activity onStart -> Activity onResume.
+ * 3. Back to list, then Back to leave app: Activity onPause -> Activity onStop -> Activity onDestroy.
+ *
+ * Task 9 survival table:
+ * State                         | Stored in          | Home + return | Rotation
+ * Open window and search        | LectureViewModel   | Stays         | Stays
+ * Tarik's manual check-in        | LectureViewModel   | Stays         | Stays
+ * Form draft and typed index     | rememberSaveable   | Stays         | Stays
+ * Expanded card                  | remember           | Stays         | Lost
+ */
 
 @Composable
 fun AttendanceSummary(checkIns: List<CheckIn>, modifier: Modifier = Modifier) {

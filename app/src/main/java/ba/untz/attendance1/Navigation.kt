@@ -12,9 +12,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entry
 import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.serialization.Serializable
@@ -33,6 +35,12 @@ fun AppNavigation(modifier: Modifier = Modifier) {
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
         modifier = modifier,
+        // Predict: Before adding entryDecorators, opening RMAS-4 after RMAS-5 reuses the single Activity-scoped ViewModel—showing RMAS-5's title, open middle window, Tarik's check-in, and no new "ViewModel created" log.
+        // Check: With rememberViewModelStoreNavEntryDecorator(), each back stack entry gets its own ViewModelStore. Navigating Back clears RMAS-5's ViewModel, so opening RMAS-5 again creates a fresh ViewModel without Tarik or the open window. Data must live in a database (Room, P8/P9) to survive navigation and app restarts.
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator()
+        ),
         entryProvider = entryProvider {
             entry<LectureList> {
                 LectureListScreen(

@@ -40,8 +40,8 @@ fun AppNavigation(modifier: Modifier = Modifier) {
                     onOpen = { id -> backStack.add(LectureDetail(id)) }
                 )
             }
-            entry<LectureDetail> {
-                ProfessorScreen()
+            entry<LectureDetail> { key ->
+                ProfessorRoute(lectureId = key.lectureId)
             }
         }
     )

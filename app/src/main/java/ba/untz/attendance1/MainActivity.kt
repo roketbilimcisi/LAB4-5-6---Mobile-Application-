@@ -5,6 +5,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
@@ -359,44 +361,85 @@ fun CheckInCard(checkIn: CheckIn, allCheckIns: List<CheckIn>, modifier: Modifier
 }
 
 @Composable
-fun ProfessorScreen(modifier: Modifier = Modifier) {
-    var openWindow by rememberSaveable { mutableStateOf<Window?>(null) }
+fun ProfessorRoute(lectureId: String, modifier: Modifier = Modifier) {
+    val vm: LectureViewModel = viewModel { LectureViewModel(lectureId) }
+    val state by vm.uiState.collectAsStateWithLifecycle()
+
+    ProfessorScreen(
+        state = state,
+        onOpen = vm::openWindow,
+        onQueryChange = vm::setQuery,
+        onOnlyLateChange = vm::setOnlyLate,
+        onSave = vm::addCheckIn,
+        modifier = modifier
+    )
+}
+
+@Composable
+fun ProfessorScreen(
+    state: LectureUiState,
+    onOpen: (Window?) -> Unit,
+    onQueryChange: (String) -> Unit,
+    onOnlyLateChange: (Boolean) -> Unit,
+    onSave: (CheckIn) -> Unit,
+    modifier: Modifier = Modifier
+) {
     // Predict: If openWindow uses plain remember instead of rememberSaveable, rotating the phone resets openWindow to null (closing the window) and erases any manually added check-in because plain remember does not survive configuration changes. We cannot put everything in rememberSaveable because complex objects/lists require custom Savers/Parcelable and screen data belongs in a ViewModel.
-    // Prediction: On rotation, rememberSaveable values such as openWindow, query, onlyLate, and the form draft are restored, while remember values such as checkIns and card expansion reset. Saving checkIns with rememberSaveable fails because its List<CheckIn> contents are not Bundle-saveable without a custom Saver or Parcelable implementation.
-    var checkIns by remember { mutableStateOf(sampleCheckIns) }
-    var query by rememberSaveable { mutableStateOf("") }
-    var onlyLate by rememberSaveable { mutableStateOf(false) }
-    val current = checkIns.filter { it.window == openWindow }
+    // Predict: After rotation, the open window (middle), cleared query, Only late state, and Tarik's manual check-in all remain on screen because ViewModel survives rotation. Logcat shows only ONE "ViewModel created: RMAS-5" line.
     Column(modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
-        WindowControls(openWindow, onOpen = { openWindow = it })
-        if (openWindow == null) {
-            Text("Open a window to see check-ins", Modifier.padding(16.dp))
+        Text("Lecture ${state.lecture.number} · ${state.lecture.title}", style = MaterialTheme.typography.headlineSmall)
+        WindowControls(state.openWindow, onOpen = { onOpen(it) })
+        AttendanceSummary(state.inWindow, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+        SearchField(
+            query = state.query,
+            onQueryChange = onQueryChange,
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+        LateOnlySwitch(onlyLate = state.onlyLate, onOnlyLateChange = onOnlyLateChange)
+        if (state.shown.isEmpty()) {
+            Text("No check-ins match the filter", Modifier.padding(16.dp))
         } else {
-            // The summary reports the full window; the filter only changes the displayed cards.
-            AttendanceSummary(current, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-            // If onQueryChange = {} is passed here, typing cannot update query, so the field stays unchanged.
-            SearchField(query = query, onQueryChange = { query = it }, modifier = Modifier.padding(horizontal = 16.dp))
-            LateOnlySwitch(onlyLate = onlyLate, onOnlyLateChange = { onlyLate = it })
-            // Prediction: In the middle window, searching "s" with Only late off shows Faris Ćosić and Selma Lugavić; Hedija Šišić is excluded because "Š" is not the same letter as unaccented "s". With Only late on, Faris and Selma remain because both matching check-ins are late.
-            val visible = current.filter {
-                it.student.name.contains(query.trim(), ignoreCase = true) &&
-                    (!onlyLate || it.status is CheckInStatus.Late)
-            }
-            if (visible.isEmpty()) {
-                Text("No check-ins match the filter", Modifier.padding(16.dp))
-            } else {
-                visible.forEach { checkIn ->
-                    key(checkIn.student.id, checkIn.window) {
-                        CheckInCard(checkIn, allCheckIns = checkIns)
-                    }
+            state.shown.forEach { checkIn ->
+                key(checkIn.student.id, checkIn.window) {
+                    CheckInCard(checkIn, allCheckIns = state.checkIns)
                 }
             }
-            // Predict: checkIns = checkIns + it creates a new List value that Compose observes; MutableList.add(it) mutates in place and may not trigger recomposition.
-            ManualCheckInForm(
-                window = openWindow!!,
-                existing = checkIns,
-                onSave = { checkIns = checkIns + it }
-            )
         }
+        state.openWindow?.let { window ->
+            ManualCheckInForm(window = window, existing = state.checkIns, onSave = onSave)
+        }
+    }
+}
+
+@Preview(name = "Professor, no window", showBackground = true)
+@Composable
+private fun ProfessorScreenNoWindowPreview() {
+    Attendance1Theme {
+        ProfessorScreen(
+            state = LectureUiState(lecture = sampleLectures.last(), checkIns = sampleCheckIns),
+            onOpen = {},
+            onQueryChange = {},
+            onOnlyLateChange = {},
+            onSave = {}
+        )
+    }
+}
+
+@Preview(name = "Professor, middle late", showBackground = true)
+@Composable
+private fun ProfessorScreenMiddleLatePreview() {
+    Attendance1Theme {
+        ProfessorScreen(
+            state = LectureUiState(
+                lecture = sampleLectures.last(),
+                openWindow = Window.MIDDLE,
+                checkIns = sampleCheckIns,
+                onlyLate = true
+            ),
+            onOpen = {},
+            onQueryChange = {},
+            onOnlyLateChange = {},
+            onSave = {}
+        )
     }
 }

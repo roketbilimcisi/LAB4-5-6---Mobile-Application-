@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             Attendance1Theme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
-                    ProfessorScreen(Modifier.padding(padding))
+                    AppNavigation(modifier = Modifier.padding(padding))
                 }
             }
         }
@@ -361,6 +361,7 @@ fun CheckInCard(checkIn: CheckIn, allCheckIns: List<CheckIn>, modifier: Modifier
 @Composable
 fun ProfessorScreen(modifier: Modifier = Modifier) {
     var openWindow by rememberSaveable { mutableStateOf<Window?>(null) }
+    // Predict: If openWindow uses plain remember instead of rememberSaveable, rotating the phone resets openWindow to null (closing the window) and erases any manually added check-in because plain remember does not survive configuration changes. We cannot put everything in rememberSaveable because complex objects/lists require custom Savers/Parcelable and screen data belongs in a ViewModel.
     // Prediction: On rotation, rememberSaveable values such as openWindow, query, onlyLate, and the form draft are restored, while remember values such as checkIns and card expansion reset. Saving checkIns with rememberSaveable fails because its List<CheckIn> contents are not Bundle-saveable without a custom Saver or Parcelable implementation.
     var checkIns by remember { mutableStateOf(sampleCheckIns) }
     var query by rememberSaveable { mutableStateOf("") }

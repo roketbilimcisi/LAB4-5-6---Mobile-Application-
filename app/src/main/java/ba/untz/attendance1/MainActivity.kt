@@ -39,6 +39,15 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             Attendance1Theme {
+                // Predict: Without the INTERNET permission, Android blocks network socket creation and throws a SecurityException (or an UnknownHostException); an uncaught exception would crash the app.
+                LaunchedEffect(Unit) {
+                    try {
+                        val students = Network.api.getStudents()
+                        Log.d("Lab7", "Test: ${students.size} students, first: ${students.first().name}")
+                    } catch (exception: Exception) {
+                        Log.e("Lab7", "Student API test failed", exception)
+                    }
+                }
                 Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
                     AppNavigation(modifier = Modifier.padding(padding))
                 }

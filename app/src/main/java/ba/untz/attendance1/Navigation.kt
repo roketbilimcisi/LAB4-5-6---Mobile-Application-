@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -25,6 +26,9 @@ data object LectureList : NavKey
 
 @Serializable
 data class LectureDetail(val lectureId: String) : NavKey
+
+@Serializable
+data object Students : NavKey
 
 @Composable
 fun AppNavigation(modifier: Modifier = Modifier) {
@@ -44,11 +48,15 @@ fun AppNavigation(modifier: Modifier = Modifier) {
             entry<LectureList> {
                 LectureListScreen(
                     lectures = sampleLectures,
-                    onOpen = { id -> backStack.add(LectureDetail(id)) }
+                    onOpen = { id -> backStack.add(LectureDetail(id)) },
+                    onStudents = { backStack.add(Students) }
                 )
             }
             entry<LectureDetail> { key ->
                 ProfessorRoute(lectureId = key.lectureId)
+            }
+            entry<Students> {
+                StudentsRoute()
             }
         }
     )
@@ -58,6 +66,7 @@ fun AppNavigation(modifier: Modifier = Modifier) {
 fun LectureListScreen(
     lectures: List<Lecture>,
     onOpen: (String) -> Unit,
+    onStudents: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -65,6 +74,7 @@ fun LectureListScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("RMAS · Lectures", style = MaterialTheme.typography.headlineSmall)
+        OutlinedButton(onClick = onStudents) { Text("Students") }
         lectures.forEach { lecture ->
             Card(
                 modifier = Modifier.fillMaxWidth().clickable { onOpen(lecture.id) }

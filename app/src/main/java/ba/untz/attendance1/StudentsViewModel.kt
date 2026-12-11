@@ -1,5 +1,6 @@
 package ba.untz.attendance1
 
+import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -14,8 +15,6 @@ import retrofit2.HttpException
 import java.io.IOException
 
 // PREDICT: In airplane mode after restart, the database still shows 8 students with "Offline. Showing saved students."; Coil shows previously cached images and images not cached before remain unavailable.
-enum class SortOrder { NAME, INDEX }
-
 data class StudentsUiState(
     val students: List<StudentDto> = emptyList(),
     val sort: SortOrder = SortOrder.NAME,
@@ -26,20 +25,24 @@ data class StudentsUiState(
 
 private data class RefreshStatus(val refreshing: Boolean = false, val error: String? = null)
 
-class StudentsViewModel(private val repository: StudentsRepository) : ViewModel() {
+class StudentsViewModel(private val repository: StudentsRepository, private val settings: SettingsRepository) : ViewModel() {
     private val status = MutableStateFlow(RefreshStatus())
 
-    val uiState: StateFlow<StudentsUiState> = combine(repository.students, status) { students, refreshStatus ->
-        StudentsUiState(
-            students = students,
-            refreshing = refreshStatus.refreshing,
-            error = refreshStatus.error
-        )
+    val uiState: StateFlow<StudentsUiState> = combine(repository.students, settings.settings, status) { students, sett, refreshStatus ->
+        val sortedStudents = when (sett.sort) {
+            SortOrder.NAME -> students.sortedBy { it.name }
+            SortOrder.INDEX -> students.sortedBy { it.index }
+        }
+        StudentsUiState(sortedStudents, sett.sort, sett.lastSync, refreshStatus.refreshing, refreshStatus.error)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StudentsUiState())
 
     init {
         Log.d("Lab8", "StudentsViewModel created")
         refresh()
+    }
+
+    fun setSort(sort: SortOrder) {
+        viewModelScope.launch { settings.setSort(sort) }
     }
 
     fun refresh() {
@@ -48,6 +51,7 @@ class StudentsViewModel(private val repository: StudentsRepository) : ViewModel(
         viewModelScope.launch {
             try {
                 repository.refresh()
+                settings.setLastSync(System.currentTimeMillis())
                 status.value = RefreshStatus()
             } catch (e: IOException) {
                 Log.d("Lab8", "Refresh failed: ${e.message}")

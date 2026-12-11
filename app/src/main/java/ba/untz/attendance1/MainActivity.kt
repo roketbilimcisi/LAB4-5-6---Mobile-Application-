@@ -35,7 +35,7 @@ import androidx.compose.foundation.rememberScrollState
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Log.d("Lab6", "Activity onCreate")
+        Log.d("Lab8", "Activity onCreate")
         enableEdgeToEdge()
         setContent {
             Attendance1Theme {
@@ -48,27 +48,27 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        Log.d("Lab6", "Activity onStart")
+        Log.d("Lab8", "Activity onStart")
     }
 
     override fun onResume() {
         super.onResume()
-        Log.d("Lab6", "Activity onResume")
+        Log.d("Lab8", "Activity onResume")
     }
 
     override fun onPause() {
         super.onPause()
-        Log.d("Lab6", "Activity onPause")
+        Log.d("Lab8", "Activity onPause")
     }
 
     override fun onStop() {
         super.onStop()
-        Log.d("Lab6", "Activity onStop")
+        Log.d("Lab8", "Activity onStop")
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        Log.d("Lab6", "Activity onDestroy")
+        Log.d("Lab8", "Activity onDestroy")
     }
 }
 
@@ -485,3 +485,4 @@ private fun ProfessorScreenMiddleLatePreview() {
     }
 }
 //
+// PREDICT: Uçak modu açılıp uygulama kapatıldığında Lab 7 verileri yalnızca ViewModel belleğinde tuttuğundan liste boş görünür ve ağ hatası çıkar.

@@ -4,52 +4,61 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
 import java.io.IOException
 
-sealed interface StudentsUiState {
-    data object Loading : StudentsUiState
-    data class Success(val students: List<StudentDto>) : StudentsUiState
-    data class Error(val message: String) : StudentsUiState
-}
+// PREDICT: In airplane mode after restart, the database still shows 8 students with "Offline. Showing saved students."; Coil shows previously cached images and images not cached before remain unavailable.
+enum class SortOrder { NAME, INDEX }
 
-class StudentsViewModel(private val api: StudentsApi = Network.api) : ViewModel() {
-    private val _uiState = MutableStateFlow<StudentsUiState>(StudentsUiState.Loading)
-    val uiState: StateFlow<StudentsUiState> = _uiState.asStateFlow()
+data class StudentsUiState(
+    val students: List<StudentDto> = emptyList(),
+    val sort: SortOrder = SortOrder.NAME,
+    val lastSync: Long? = null,
+    val refreshing: Boolean = false,
+    val error: String? = null
+)
+
+private data class RefreshStatus(val refreshing: Boolean = false, val error: String? = null)
+
+class StudentsViewModel(private val repository: StudentsRepository) : ViewModel() {
+    private val status = MutableStateFlow(RefreshStatus())
+
+    val uiState: StateFlow<StudentsUiState> = combine(repository.students, status) { students, refreshStatus ->
+        StudentsUiState(
+            students = students,
+            refreshing = refreshStatus.refreshing,
+            error = refreshStatus.error
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StudentsUiState())
 
     init {
-        Log.d("Lab7", "StudentsViewModel created")
-        load()
+        Log.d("Lab8", "StudentsViewModel created")
+        refresh()
     }
 
-    fun load() {
-        _uiState.value = StudentsUiState.Loading
+    fun refresh() {
+        if (status.value.refreshing) return
+        status.value = RefreshStatus(refreshing = true)
         viewModelScope.launch {
             try {
-                val students = api.getStudents()
-                Log.d("Lab7", "Loaded ${students.size} students")
-                _uiState.value = StudentsUiState.Success(students)
+                repository.refresh()
+                status.value = RefreshStatus()
             } catch (e: IOException) {
-                Log.e("Lab7", "Network connection error", e)
-                _uiState.value = StudentsUiState.Error("Couldn't connect. Check your internet connection.")
+                Log.d("Lab8", "Refresh failed: ${e.message}")
+                status.value = RefreshStatus(error = "Offline. Showing saved students.")
             } catch (e: HttpException) {
-                Log.e("Lab7", "HTTP error while loading students", e)
-                _uiState.value = StudentsUiState.Error("Server error (${e.code()}). Please try again.")
+                Log.d("Lab8", "Refresh failed: HTTP ${e.code()}")
+                status.value = RefreshStatus(error = "Offline. Showing saved students.")
             } catch (e: SerializationException) {
-                Log.e("Lab7", "Could not parse student data", e)
-                _uiState.value = StudentsUiState.Error("Couldn't read student data.")
+                Log.d("Lab8", "Refresh failed: invalid student data")
+                status.value = RefreshStatus(error = "Offline. Showing saved students.")
             }
         }
     }
-
-    override fun onCleared() {
-        super.onCleared()
-        Log.d("Lab7", "StudentsViewModel cleared")
-    }
-
-    // Predict: If only IOException were caught and the JSON were broken, SerializationException would go uncaught and crash the app.
 }

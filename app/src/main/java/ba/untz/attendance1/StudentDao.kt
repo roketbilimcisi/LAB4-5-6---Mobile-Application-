@@ -13,6 +13,11 @@ interface StudentDao {
     @Upsert
     suspend fun upsertAll(students: List<StudentEntity>)
 
+    @Query("DELETE FROM students WHERE id NOT IN (:ids)")
+    suspend fun deleteAllExcept(ids: List<Int>)
+
     @Query("SELECT COUNT(*) FROM students")
     suspend fun count(): Int
 }
+
+

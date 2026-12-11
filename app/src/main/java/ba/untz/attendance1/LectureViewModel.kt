@@ -50,13 +50,14 @@ class LectureViewModel(private val lectureId: String) : ViewModel() {
     }
 
     init {
-        Log.d("Lab6", "ViewModel created: $lectureId")
+        Log.d("Lab8", "ViewModel created: $lectureId")
     }
 
     override fun onCleared() {
         super.onCleared()
-        Log.d("Lab6", "ViewModel cleared: $lectureId")
+        Log.d("Lab8", "ViewModel cleared: $lectureId")
     }
 
     // Predict: If _uiState were a public MutableStateFlow, any UI composable could mutate state directly outside the ViewModel, bypassing event logic/validation and making state bugs impossible to trace.
 }
+
